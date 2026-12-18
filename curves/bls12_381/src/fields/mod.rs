@@ -3,7 +3,10 @@ pub mod fr;
 #[cfg(feature = "scalar_field")]
 pub use self::fr::*;
 
-#[cfg(feature = "curve")]
+#[cfg(all(feature = "curve", not(target_os = "zkvm")))]
+pub mod fq;
+#[cfg(all(feature = "curve", target_os = "zkvm"))]
+#[path = "fq_zkvm.rs"]
 pub mod fq;
 #[cfg(feature = "curve")]
 pub use self::fq::*;

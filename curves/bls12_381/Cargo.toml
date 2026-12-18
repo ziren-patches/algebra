@@ -12,15 +12,20 @@ include.workspace = true
 license.workspace = true
 edition.workspace = true
 
+# The versions of crates.io, not the ones of this workspace: as a patch this
+# crate has to share them with the crates that use it.
 [dependencies]
-ark-ff = { workspace = true }
-ark-ec = { workspace = true }
-ark-std = { workspace = true }
-ark-serialize = { workspace = true }
+ark-ff = { version = "0.6.0", default-features = false }
+ark-ec = { version = "0.6.0", default-features = false }
+ark-std = { version = "0.6.0", default-features = false }
+ark-serialize = { version = "0.6.0", default-features = false }
+
+[target.'cfg(target_os = "zkvm")'.dependencies]
+zkm-lib = { git = "https://github.com/ProjectZKM/Ziren", tag = "v2.0.0", default-features = false }
 
 [dev-dependencies]
-ark-algebra-test-templates = { workspace = true }
-ark-algebra-bench-templates = { workspace = true }
+ark-algebra-test-templates = { version = "0.6.0", default-features = false }
+ark-algebra-bench-templates = { version = "0.6.0", default-features = false }
 hex = "^0.4.0"
 
 [features]
