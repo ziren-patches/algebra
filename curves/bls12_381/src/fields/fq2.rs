@@ -39,4 +39,47 @@ impl Fp2Config for Fq2Config {
         y.neg_in_place();
         *y += x;
     }
+
+    // The Ziren precompiles. They read and write the two coefficients as
+    // little-endian 32-bit words, which is how `QuadExtField` holds them:
+    // `c0` then `c1`, each a `BigInt` of `u64` limbs.
+    #[cfg(target_os = "zkvm")]
+    #[inline(always)]
+    fn try_add_assign(a: &mut Fp2<Self>, b: &Fp2<Self>) -> bool {
+        unsafe {
+            let a = a as *mut Fp2<Self> as *mut u32;
+            zkm_lib::syscall_bls12381_fp2_addmod(a, b as *const Fp2<Self> as *const u32);
+        }
+        true
+    }
+
+    #[cfg(target_os = "zkvm")]
+    #[inline(always)]
+    fn try_sub_assign(a: &mut Fp2<Self>, b: &Fp2<Self>) -> bool {
+        unsafe {
+            let a = a as *mut Fp2<Self> as *mut u32;
+            zkm_lib::syscall_bls12381_fp2_submod(a, b as *const Fp2<Self> as *const u32);
+        }
+        true
+    }
+
+    #[cfg(target_os = "zkvm")]
+    #[inline(always)]
+    fn try_mul_assign(a: &mut Fp2<Self>, b: &Fp2<Self>) -> bool {
+        unsafe {
+            let a = a as *mut Fp2<Self> as *mut u32;
+            zkm_lib::syscall_bls12381_fp2_mulmod(a, b as *const Fp2<Self> as *const u32);
+        }
+        true
+    }
+
+    #[cfg(target_os = "zkvm")]
+    #[inline(always)]
+    fn try_square_in_place(a: &mut Fp2<Self>) -> bool {
+        unsafe {
+            let a = a as *mut Fp2<Self> as *mut u32;
+            zkm_lib::syscall_bls12381_fp2_mulmod(a, a as *const u32);
+        }
+        true
+    }
 }
