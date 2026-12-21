@@ -49,6 +49,33 @@ pub trait Fp2Config: 'static + Send + Sync + Sized {
     fn sub_and_mul_fp_by_nonresidue(y: &mut Self::Fp, x: &Self::Fp) {
         *y = *x - Self::mul_fp_by_nonresidue_in_place(y);
     }
+
+    /// Hooks for a target where the arithmetic is cheaper than the code of
+    /// [`QuadExtField`], such as a zkVM with precompiles. Each returns `true`
+    /// when it has written the result into its first argument; the default
+    /// does nothing and leaves the usual code to run.
+    #[inline(always)]
+    fn try_add_assign(_a: &mut Fp2<Self>, _b: &Fp2<Self>) -> bool {
+        false
+    }
+
+    /// See [`Self::try_add_assign`].
+    #[inline(always)]
+    fn try_sub_assign(_a: &mut Fp2<Self>, _b: &Fp2<Self>) -> bool {
+        false
+    }
+
+    /// See [`Self::try_add_assign`].
+    #[inline(always)]
+    fn try_mul_assign(_a: &mut Fp2<Self>, _b: &Fp2<Self>) -> bool {
+        false
+    }
+
+    /// See [`Self::try_add_assign`].
+    #[inline(always)]
+    fn try_square_in_place(_a: &mut Fp2<Self>) -> bool {
+        false
+    }
 }
 
 /// Wrapper for [`Fp2Config`], allowing combination of the [`Fp2Config`] and [`QuadExtConfig`] traits.
@@ -87,6 +114,26 @@ impl<P: Fp2Config> QuadExtConfig for Fp2ConfigWrapper<P> {
 
     fn mul_base_field_by_frob_coeff(fe: &mut Self::BaseField, power: usize) {
         *fe *= &Self::FROBENIUS_COEFF_C1[power % Self::DEGREE_OVER_BASE_PRIME_FIELD];
+    }
+
+    #[inline(always)]
+    fn try_add_assign(a: &mut QuadExtField<Self>, b: &QuadExtField<Self>) -> bool {
+        P::try_add_assign(a, b)
+    }
+
+    #[inline(always)]
+    fn try_sub_assign(a: &mut QuadExtField<Self>, b: &QuadExtField<Self>) -> bool {
+        P::try_sub_assign(a, b)
+    }
+
+    #[inline(always)]
+    fn try_mul_assign(a: &mut QuadExtField<Self>, b: &QuadExtField<Self>) -> bool {
+        P::try_mul_assign(a, b)
+    }
+
+    #[inline(always)]
+    fn try_square_in_place(a: &mut QuadExtField<Self>) -> bool {
+        P::try_square_in_place(a)
     }
 }
 

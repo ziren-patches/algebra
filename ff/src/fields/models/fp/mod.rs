@@ -106,6 +106,7 @@ pub trait FpConfig<const N: usize>: Send + Sync + 'static + Sized {
 /// This type can represent elements in any field of size at most N * 64 bits.
 #[derive(educe::Educe)]
 #[educe(Default, Hash, Clone, Copy, PartialEq, Eq)]
+#[repr(C)]
 pub struct Fp<P: FpConfig<N>, const N: usize>(
     /// Contains the element in Montgomery form for efficient multiplication.
     /// To convert an element to a [`BigInt`](struct@BigInt), use `into_bigint` or `into`.

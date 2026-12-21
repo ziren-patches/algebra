@@ -85,12 +85,40 @@ pub trait QuadExtConfig: 'static + Send + Sync + Sized {
     /// A specializable method for multiplying an element of the base field by
     /// the appropriate Frobenius coefficient.
     fn mul_base_field_by_frob_coeff(fe: &mut Self::BaseField, power: usize);
+
+    /// Hooks for a target where the arithmetic is cheaper than the code below,
+    /// such as a zkVM with precompiles. Each returns `true` when it has
+    /// written the result into its first argument; the default does nothing
+    /// and leaves the usual code to run.
+    #[inline(always)]
+    fn try_add_assign(_a: &mut QuadExtField<Self>, _b: &QuadExtField<Self>) -> bool {
+        false
+    }
+
+    /// See [`Self::try_add_assign`].
+    #[inline(always)]
+    fn try_sub_assign(_a: &mut QuadExtField<Self>, _b: &QuadExtField<Self>) -> bool {
+        false
+    }
+
+    /// See [`Self::try_add_assign`].
+    #[inline(always)]
+    fn try_mul_assign(_a: &mut QuadExtField<Self>, _b: &QuadExtField<Self>) -> bool {
+        false
+    }
+
+    /// See [`Self::try_add_assign`].
+    #[inline(always)]
+    fn try_square_in_place(_a: &mut QuadExtField<Self>) -> bool {
+        false
+    }
 }
 
 /// An element of a quadratic extension field F_p\[X\]/(X^2 - P::NONRESIDUE) is
 /// represented as c0 + c1 * X, for c0, c1 in `P::BaseField`.
 #[derive(educe::Educe, CanonicalDeserialize)]
 #[educe(Default, Hash, Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
 pub struct QuadExtField<P: QuadExtConfig> {
     /// Coefficient `c0` in the representation of the field element `c = c0 + c1 * X`
     pub c0: P::BaseField,
@@ -266,6 +294,9 @@ impl<P: QuadExtConfig> Field for QuadExtField<P> {
     }
 
     fn square_in_place(&mut self) -> &mut Self {
+        if P::try_square_in_place(self) {
+            return self;
+        }
         // (c0, c1)^2 = (c0 + x*c1)^2
         //            = c0^2 + 2 c0 c1 x + c1^2 x^2
         //            = c0^2 + beta * c1^2 + 2 c0 * c1 * x
@@ -625,6 +656,9 @@ impl<P: QuadExtConfig> Div<&QuadExtField<P>> for QuadExtField<P> {
 impl<P: QuadExtConfig> AddAssign<&Self> for QuadExtField<P> {
     #[inline]
     fn add_assign(&mut self, other: &Self) {
+        if P::try_add_assign(self, other) {
+            return;
+        }
         self.c0 += &other.c0;
         self.c1 += &other.c1;
     }
@@ -633,6 +667,9 @@ impl<P: QuadExtConfig> AddAssign<&Self> for QuadExtField<P> {
 impl<P: QuadExtConfig> SubAssign<&Self> for QuadExtField<P> {
     #[inline]
     fn sub_assign(&mut self, other: &Self) {
+        if P::try_sub_assign(self, other) {
+            return;
+        }
         self.c0 -= &other.c0;
         self.c1 -= &other.c1;
     }
@@ -644,6 +681,9 @@ impl_multiplicative_ops_from_ref!(QuadExtField, QuadExtConfig);
 impl<P: QuadExtConfig> MulAssign<&Self> for QuadExtField<P> {
     #[inline]
     fn mul_assign(&mut self, other: &Self) {
+        if P::try_mul_assign(self, other) {
+            return;
+        }
         if Self::extension_degree() == 2 {
             let c1_input = [self.c0, self.c1];
             P::mul_base_field_by_nonresidue_in_place(&mut self.c1);
